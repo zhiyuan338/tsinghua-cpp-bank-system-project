@@ -1,14 +1,15 @@
 #include "BankSystem.h"
 // --- 扁平化引用 ---
+#include "Constants.h"
 #include "SavingsAccount.h"
 #include "CreditAccount.h"
 #include <iostream>
 
 
-BankSystem::BankSystem() : currentDate(1970, 1, 1) {
-    users["default"] = new User("default");
-    users["admin"] = new User("admin");
-    currentUser = users["default"];
+BankSystem::BankSystem() : currentDate(Constants::INIT_YEAR, Constants::INIT_MONTH, Constants::INIT_DAY) {
+    users[Constants::DEFAULT_USER] = new User(Constants::DEFAULT_USER);
+    users[Constants::ADMIN_USER] = new User(Constants::ADMIN_USER);
+    currentUser = users[Constants::DEFAULT_USER];
 }
 
 BankSystem::~BankSystem() {
@@ -65,8 +66,8 @@ bool BankSystem::closeAccount(int id) {
     Account* acc = currentUser->getAccount(id);
     if (acc == nullptr) return false;
 
-    // 只要绝对值小于 1e-9 ，就视为余额为0
-    if (std::abs(acc->getBalance()) > 1e-9) return false;
+    // 只要绝对值小于 EPS ，就视为余额为0
+    if (std::abs(acc->getBalance()) > Constants::EPS) return false;
 
     return currentUser->removeAccount(id);
 }
@@ -173,7 +174,7 @@ bool BankSystem::whoAmI() const {
 }
 
 bool BankSystem::createUser(const std::string& username) {
-    if (currentUser->getUsername() != "admin") return false;
+    if (currentUser->getUsername() != Constants::ADMIN_USER) return false;
     if (users.find(username) != users.end()) return false;
 
     if (username.empty()) return false;
@@ -192,8 +193,8 @@ bool BankSystem::createUser(const std::string& username) {
 }
 
 bool BankSystem::deleteUser(const std::string& username) {
-    if (currentUser->getUsername() != "admin") return false;
-    if (username == "admin") return false;
+    if (currentUser->getUsername() != Constants::ADMIN_USER) return false;
+    if (username == Constants::ADMIN_USER) return false;
 
     auto it = users.find(username);
     if (it == users.end()) return false;
@@ -205,7 +206,7 @@ bool BankSystem::deleteUser(const std::string& username) {
 }
 
 bool BankSystem::queryUser(const std::string& username) const {
-    if (currentUser->getUsername() != "admin") return false;
+    if (currentUser->getUsername() != Constants::ADMIN_USER) return false;
 
     auto it = users.find(username);
     if (it == users.end() || !it->second->hasAccounts()) return false;
@@ -218,7 +219,7 @@ bool BankSystem::queryUser(const std::string& username) const {
 }
 
 bool BankSystem::queryUserList() const {
-    if (currentUser->getUsername() != "admin") return false;
+    if (currentUser->getUsername() != Constants::ADMIN_USER) return false;
     if (users.empty()) return false;
 
     for (const auto& pair : users) {

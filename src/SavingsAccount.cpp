@@ -1,14 +1,14 @@
 #include "SavingsAccount.h"
+#include "Constants.h"
 #include <iostream>
 #include <iomanip>
 #include <cmath> 
 
 static double roundMoneyForOutput(double x) {
-    const double EPS = 1e-9;
     if (x >= 0) {
-        return std::floor(x * 100.0 + 0.5 + EPS) / 100.0;
+        return std::floor(x * 100.0 + 0.5 + Constants::EPS) / 100.0;
     } else {
-        return std::ceil(x * 100.0 - 0.5 - EPS) / 100.0;
+        return std::ceil(x * 100.0 - 0.5 - Constants::EPS) / 100.0;
     }
 }
 
@@ -17,7 +17,7 @@ SavingsAccount::SavingsAccount(int _id, const std::string& _name, double _balanc
 }
 
 bool SavingsAccount::withdraw(double amount) {
-    if (amount < 0 || amount > balance + 1e-9) {
+    if (amount < 0 || amount > balance + Constants::EPS) {
         return false;
     }
     balance -= amount;
@@ -31,7 +31,7 @@ void SavingsAccount::settleInterest(const Date& currentDate) {
     while (stepDate < currentDate) {
         int daysInYear = stepDate.getDaysInCurrentYear();
 
-        longAcc += (static_cast<long double>(balance) * 0.0115L) / daysInYear;
+        longAcc += (static_cast<long double>(balance) * static_cast<long double>(Constants::SAVINGS_ANNUAL_RATE)) / daysInYear;
 
         bool isMonthEnd = stepDate.isEndOfMonth();
         stepDate.addDays(1);
@@ -48,7 +48,7 @@ void SavingsAccount::settleInterest(const Date& currentDate) {
 
 void SavingsAccount::query() const {
     double outBalance = roundMoneyForOutput(balance);
-    if (std::abs(outBalance) < 0.005) outBalance = 0.0;
+    if (std::abs(outBalance) < Constants::OUTPUT_ZERO_THRESHOLD) outBalance = 0.0;
 
     std::cout << id << " S " << name << " "
         << std::fixed << std::setprecision(2) << outBalance << std::endl;

@@ -1,4 +1,5 @@
 #include "Date.h"
+#include "Constants.h"
 #include <iostream>
 #include <iomanip>
 
@@ -28,9 +29,9 @@ Date::Date(int y, int m, int d)
     if (m < 1 || m > 12 || d < 1 || d > getDaysInMonth(y, m))
     {
         // 非法日期，默认设为 1970年1月1日
-        year = 1970;
-        month = 1;
-        day = 1;
+        year = Constants::INIT_YEAR;
+        month = Constants::INIT_MONTH;
+        day = Constants::INIT_DAY;
     }
     else
     {
@@ -135,8 +136,8 @@ void Date::printDate() const
 int countDaysFromReference(int y, int m, int d)
 {
     int totalDays = 0;
-    for (int i = 1970; i < y; i++) {
-        totalDays += isLeapYear(i) ? 366 : 365;
+    for (int i = Constants::INIT_YEAR; i < y; i++) {
+        totalDays += isLeapYear(i) ? Constants::DAYS_PER_LEAP_YEAR : Constants::DAYS_PER_YEAR;
     }
     for (int i = 1; i < m; i++) {
         totalDays += getDaysInMonth(y, i);
@@ -188,5 +189,5 @@ bool Date::operator<(const Date& other) const {
 
 // 获取当年天数：结合你已有的 isLeapYear 函数
 int Date::getDaysInCurrentYear() const {
-    return isLeapYear(year) ? 366 : 365;
+    return isLeapYear(year) ? Constants::DAYS_PER_LEAP_YEAR : Constants::DAYS_PER_YEAR;
 }
