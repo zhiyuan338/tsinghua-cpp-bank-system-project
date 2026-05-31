@@ -1,12 +1,14 @@
 #include "BankSystem.h"
 // --- 扁平化引用 ---
 #include "Constants.h"
+#include "Config.h"
 #include "SavingsAccount.h"
 #include "CreditAccount.h"
+#include <cmath>
 #include <iostream>
 
 
-BankSystem::BankSystem() : currentDate(Constants::INIT_YEAR, Constants::INIT_MONTH, Constants::INIT_DAY) {
+BankSystem::BankSystem() : currentDate(Constants::INIT_YEAR, Constants::INIT_MONTH, Constants::INIT_DAY), securityUser(nullptr), replayMode(false) {
     users[Constants::DEFAULT_USER] = new User(Constants::DEFAULT_USER);
     users[Constants::ADMIN_USER] = new User(Constants::ADMIN_USER);
     currentUser = users[Constants::DEFAULT_USER];
@@ -40,6 +42,14 @@ void BankSystem::triggerGlobalInterestSettlement() {
             accPair.second->settleInterest(currentDate);
         }
     }
+}
+
+void BankSystem::setReplayMode(bool mode) {
+    replayMode = mode;
+}
+
+bool BankSystem::isSecurityAdmin() const {
+    return securityUser != nullptr && securityUser->getUsername() == Constants::ADMIN_USER;
 }
 
 bool BankSystem::openAccount(int id, char type, const std::string& name, double amount) {
@@ -178,6 +188,7 @@ bool BankSystem::whoAmI() const {
 }
 
 bool BankSystem::createUser(const std::string& username) {
+    if (Config::ENABLE_SECURITY && !replayMode && !isSecurityAdmin()) return false;
     if (currentUser->getUsername() != Constants::ADMIN_USER) return false;
     if (users.find(username) != users.end()) return false;
 
@@ -197,6 +208,7 @@ bool BankSystem::createUser(const std::string& username) {
 }
 
 bool BankSystem::deleteUser(const std::string& username) {
+    if (Config::ENABLE_SECURITY && !replayMode && !isSecurityAdmin()) return false;
     if (currentUser->getUsername() != Constants::ADMIN_USER) return false;
     if (username == Constants::ADMIN_USER) return false;
 
@@ -210,6 +222,7 @@ bool BankSystem::deleteUser(const std::string& username) {
 }
 
 bool BankSystem::queryUser(const std::string& username) const {
+    if (Config::ENABLE_SECURITY && !replayMode && !isSecurityAdmin()) return false;
     if (currentUser->getUsername() != Constants::ADMIN_USER) return false;
 
     auto it = users.find(username);
@@ -223,6 +236,7 @@ bool BankSystem::queryUser(const std::string& username) const {
 }
 
 bool BankSystem::queryUserList() const {
+    if (Config::ENABLE_SECURITY && !replayMode && !isSecurityAdmin()) return false;
     if (currentUser->getUsername() != Constants::ADMIN_USER) return false;
     if (users.empty()) return false;
 
@@ -306,4 +320,105 @@ bool BankSystem::setRepayDay(int id, int day) {
     CreditAccount* creditAcc = dynamic_cast<CreditAccount*>(acc);
     if (creditAcc == nullptr) return false;
     return creditAcc->setRepayDay(day);
+}
+
+// ==========================================
+//  安全系统
+// ==========================================
+
+bool BankSystem::login(const std::string& username, const std::string& password) {
+    if (!Config::ENABLE_SECURITY) return false;
+
+    auto it = users.find(username);
+    if (it == users.end()) return false;
+
+    User* user = it->second;
+    if (user->isLocked()) return false;
+
+    if (!user->checkPassword(password)) {
+        user->addFailedLogin();
+        if (user->getFailedLoginCount() >= 3) {
+            user->lock();
+        }
+        return false;
+    }
+
+    user->resetFailedLogin();
+    securityUser = user;
+    return true;
+}
+
+bool BankSystem::logout() {
+    if (!Config::ENABLE_SECURITY) return false;
+    securityUser = nullptr;
+    return true;
+}
+
+bool BankSystem::whoLogin() const {
+    if (!Config::ENABLE_SECURITY) return false;
+    if (securityUser == nullptr) {
+        std::cout << "NONE" << std::endl;
+    }
+    else {
+        std::cout << securityUser->getUsername() << std::endl;
+    }
+    return true;
+}
+
+bool BankSystem::setPassword(const std::string& oldPassword, const std::string& newPassword) {
+    if (!Config::ENABLE_SECURITY) return false;
+    if (newPassword.empty()) return false;
+
+    User* target = nullptr;
+    if (replayMode) {
+        target = currentUser;
+    }
+    else {
+        if (securityUser == nullptr) return false;
+        if (securityUser != currentUser) return false;
+        target = securityUser;
+    }
+
+    if (target == nullptr) return false;
+    if (!target->checkPassword(oldPassword)) return false;
+
+    target->setPassword(newPassword);
+    target->resetFailedLogin();
+    return true;
+}
+
+bool BankSystem::unlockUser(const std::string& username) {
+    if (!Config::ENABLE_SECURITY) return false;
+    if (!replayMode && !isSecurityAdmin()) return false;
+
+    auto it = users.find(username);
+    if (it == users.end()) return false;
+
+    it->second->unlock();
+    return true;
+}
+
+bool BankSystem::applySecurityState(const std::string& username, const std::string& password, int failedCount, bool locked) {
+    if (!Config::ENABLE_SECURITY) return false;
+    if (!replayMode) return false;
+    if (failedCount < 0) return false;
+
+    auto it = users.find(username);
+    if (it == users.end()) return false;
+
+    it->second->setSecurityState(password, failedCount, locked);
+    return true;
+}
+
+void BankSystem::appendSecurityStateCommands(std::vector<std::string>& commands) const {
+    if (!Config::ENABLE_SECURITY) return;
+
+    for (const auto& pair : users) {
+        User* user = pair.second;
+        std::string command = "SECURITY_STATE " + user->getUsername()
+            + " " + user->getPassword()
+            + " " + std::to_string(user->getFailedLoginCount())
+            + " " + (user->isLocked() ? "1" : "0");
+        commands.push_back(command);
+    }
 }

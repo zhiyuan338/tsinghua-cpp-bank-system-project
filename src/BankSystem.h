@@ -4,6 +4,7 @@
 
 #include <map>
 #include <string>
+#include <vector>
 #include "User.h" // 引入用户类
 #include "Date.h"  // 引入日期类
 
@@ -17,6 +18,12 @@ private:
 
     // 系统的全局当前日期
     Date currentDate;
+
+    // 安全系统当前登录用户（仅在 Config::ENABLE_SECURITY=true 时使用）
+    User* securityUser;
+
+    // 日志重放状态，用于 SAVE / RESUME / ROLLBACK 恢复安全状态
+    bool replayMode;
 
     // --- 内部辅助函数 ---
 
@@ -78,6 +85,17 @@ public:
     bool creditRepay(int id, double amount);
     bool creditBill(int id) const;
     bool setRepayDay(int id, int day);
+
+    // --- 8. 安全系统 ---
+    void setReplayMode(bool mode);
+    bool isSecurityAdmin() const;
+    bool login(const std::string& username, const std::string& password);
+    bool logout();
+    bool whoLogin() const;
+    bool setPassword(const std::string& oldPassword, const std::string& newPassword);
+    bool unlockUser(const std::string& username);
+    bool applySecurityState(const std::string& username, const std::string& password, int failedCount, bool locked);
+    void appendSecurityStateCommands(std::vector<std::string>& commands) const;
 };
 
 #endif // BANKSYSTEM_H

@@ -16,9 +16,13 @@ bool noExtraToken(stringstream& ss) {
 }
 
 bool executeCommand(BankSystem* bank, const string& line, bool isReplay) {
+    bank->setReplayMode(isReplay);
     stringstream ss(line);
     string cmd;
-    if (!(ss >> cmd)) return false;
+    if (!(ss >> cmd)) {
+        bank->setReplayMode(false);
+        return false;
+    }
 
     bool success = false;
     bool shouldLog = false;
@@ -145,6 +149,41 @@ bool executeCommand(BankSystem* bank, const string& line, bool isReplay) {
         customOutput = true;
         success = bank->whoAmI();
     }
+    // --- 安全系统命令 ---
+    else if (cmd == "LOGIN" && Config::ENABLE_SECURITY) {
+        string username; string password;
+        if (ss >> username >> password && noExtraToken(ss)) {
+            success = bank->login(username, password);
+        }
+    }
+    else if (cmd == "LOGOUT" && Config::ENABLE_SECURITY && noExtraToken(ss)) {
+        success = bank->logout();
+    }
+    else if (cmd == "WHOLOGIN" && Config::ENABLE_SECURITY && noExtraToken(ss)) {
+        customOutput = true;
+        success = bank->whoLogin();
+    }
+    else if (cmd == "SET_PASSWORD" && Config::ENABLE_SECURITY) {
+        string oldPassword; string newPassword;
+        if (ss >> oldPassword >> newPassword && noExtraToken(ss)) {
+            success = bank->setPassword(oldPassword, newPassword);
+            shouldLog = true;
+        }
+    }
+    else if (cmd == "UNLOCK_USER" && Config::ENABLE_SECURITY) {
+        string username;
+        if (ss >> username && noExtraToken(ss)) {
+            success = bank->unlockUser(username);
+            shouldLog = true;
+        }
+    }
+    else if (cmd == "SECURITY_STATE" && Config::ENABLE_SECURITY && isReplay) {
+        string username; string password; int failedCount; int lockedFlag;
+        if (ss >> username >> password >> failedCount >> lockedFlag && noExtraToken(ss)) {
+            success = bank->applySecurityState(username, password, failedCount, lockedFlag != 0);
+            shouldLog = true;
+        }
+    }
     // --- 定期存款命令 ---
     else if (cmd == "FD_CREATE" && Config::ENABLE_FIXED_DEPOSIT) {
         int id; double amt; int termDays;
@@ -217,7 +256,9 @@ bool executeCommand(BankSystem* bank, const string& line, bool isReplay) {
         }
     }
 
-    return success && shouldLog;
+    bool result = success && shouldLog;
+    bank->setReplayMode(false);
+    return result;
 }
 
 int main() {
@@ -244,7 +285,11 @@ int main() {
         }
         else if (cmd == "SAVE") {
             string filename;
-            if (ss >> filename && noExtraToken(ss) && FileManager::saveToFile(filename, commandLog.getAllLogs())) {
+            vector<string> saveLogs = commandLog.getAllLogs();
+            if (Config::ENABLE_SECURITY) {
+                bank->appendSecurityStateCommands(saveLogs);
+            }
+            if ((!Config::ENABLE_SECURITY || bank->isSecurityAdmin()) && ss >> filename && noExtraToken(ss) && FileManager::saveToFile(filename, saveLogs)) {
                 cout << "1" << endl;
             }
             else {
@@ -256,15 +301,18 @@ int main() {
             string filename;
             vector<string> savedCommands;
 
-            if (commandLog.getMaxLogId() == 0 && ss >> filename && noExtraToken(ss) && FileManager::loadFromFile(filename, savedCommands)) {
+            if ((!Config::ENABLE_SECURITY || bank->isSecurityAdmin()) && commandLog.getMaxLogId() == 0 && ss >> filename && noExtraToken(ss) && FileManager::loadFromFile(filename, savedCommands)) {
                 BankSystem* tempBank = new BankSystem();
                 CommandLog tempLog;
                 bool ok = true;
 
                 for (const string& savedCmd : savedCommands) {
+                    bool isInternalSecurityState = savedCmd.size() >= 15 && savedCmd.substr(0, 15) == "SECURITY_STATE ";
                     bool shouldLog = executeCommand(tempBank, savedCmd, true);
                     if (shouldLog) {
-                        tempLog.addLog(savedCmd);
+                        if (!isInternalSecurityState) {
+                            tempLog.addLog(savedCmd);
+                        }
                     }
                     else {
                         ok = false;
@@ -290,7 +338,7 @@ int main() {
         
         else if (cmd == "ROLLBACK") {
             int logId;
-            if (ss >> logId && noExtraToken(ss) && commandLog.truncateTo(logId)) {
+            if ((!Config::ENABLE_SECURITY || bank->isSecurityAdmin()) && ss >> logId && noExtraToken(ss) && commandLog.truncateTo(logId)) {
                 vector<string> validLogs = commandLog.getAllLogs();
                 delete bank;
                 bank = new BankSystem();

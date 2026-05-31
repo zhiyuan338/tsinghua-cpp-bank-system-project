@@ -1,7 +1,7 @@
 #include "User.h"
 
 // 1. 构造函数
-User::User(const std::string& name) : username(name) {
+User::User(const std::string& name) : username(name), password("123456"), failedLoginCount(0), locked(false) {
 }
 
 // 2. 析构函数 (重要！)
@@ -45,4 +45,35 @@ Account* User::getAccount(int accountId) const {
 // 6. 获取所有账户
 const std::map<int, Account*>& User::getAccounts() const {
     return accounts;
+}
+
+bool User::checkPassword(const std::string& inputPassword) const {
+    return password == inputPassword;
+}
+
+void User::setPassword(const std::string& newPassword) {
+    password = newPassword;
+}
+
+void User::addFailedLogin() {
+    failedLoginCount++;
+}
+
+void User::resetFailedLogin() {
+    failedLoginCount = 0;
+}
+
+void User::lock() {
+    locked = true;
+}
+
+void User::unlock() {
+    locked = false;
+    failedLoginCount = 0;
+}
+
+void User::setSecurityState(const std::string& newPassword, int failedCount, bool isLocked) {
+    password = newPassword;
+    failedLoginCount = failedCount;
+    locked = isLocked;
 }

@@ -8,6 +8,9 @@
 class User {
 private:
     std::string username;
+    std::string password;
+    int failedLoginCount;
+    bool locked;
     // 使用 map 存储该用户下的所有账户。
     // Key (int): 账户 ID
     // Value (Account*): 指向具体账户（储蓄或信用）的指针
@@ -40,6 +43,17 @@ public:
     // --- 工具接口 ---
 
     std::string getUsername() const { return username; }
+    std::string getPassword() const { return password; }
+    int getFailedLoginCount() const { return failedLoginCount; }
+    bool isLocked() const { return locked; }
+
+    bool checkPassword(const std::string& inputPassword) const;
+    void setPassword(const std::string& newPassword);
+    void addFailedLogin();
+    void resetFailedLogin();
+    void lock();
+    void unlock();
+    void setSecurityState(const std::string& newPassword, int failedCount, bool isLocked);
 
     // 判断名下是否还有账户 (对应 DELETE_USER 命令：要求用户名下没有任何账户才能删除) [cite: 128]
     bool hasAccounts() const { return !accounts.empty(); }

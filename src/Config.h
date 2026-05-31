@@ -12,7 +12,7 @@ namespace Config {
     // 真实信用账户计息 (v1.3)
     const bool ENABLE_REAL_CREDIT = true;
 
-    // 安全校验 (v1.4, 未实现)
+    // 安全校验 (v1.4, 默认关闭以保持基础评测兼容)
     const bool ENABLE_SECURITY = false;
 
     // 投资理财 (未实现)

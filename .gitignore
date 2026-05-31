@@ -26,10 +26,10 @@ x86/
 .DS_Store
 
 bank-system-project/
+result/
 test/
 expected/
-result/
-run_tests.ps1
+expected/
 
 comp.txt
 f7.txt
