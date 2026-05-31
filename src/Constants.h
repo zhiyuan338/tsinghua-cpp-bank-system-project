@@ -41,6 +41,9 @@ namespace Constants {
     const int DAYS_PER_YEAR = 365;
     const int DAYS_PER_LEAP_YEAR = 366;
 
+    // 信用账户默认还款日 (每月第几天，1-28)
+    const int DEFAULT_REPAY_DAY = 5;
+
     // ==========================================
     // 4. 系统默认用户名
     // ==========================================

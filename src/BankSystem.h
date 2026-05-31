@@ -71,6 +71,13 @@ public:
     bool createFixedDeposit(int id, double amount, int termDays);
     bool withdrawFixedDeposit(int id, int fdId);
     bool queryFixedDeposits(int id) const;
+
+    // --- 7. 信用账户功能 ---
+    bool creditConsume(int id, double amount);
+    bool creditCash(int id, double amount);
+    bool creditRepay(int id, double amount);
+    bool creditBill(int id) const;
+    bool setRepayDay(int id, int day);
 };
 
 #endif // BANKSYSTEM_H

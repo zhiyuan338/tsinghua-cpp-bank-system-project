@@ -260,3 +260,50 @@ bool BankSystem::queryFixedDeposits(int id) const {
     if (savingsAcc == nullptr) return false;
     return savingsAcc->queryFixedDeposits();
 }
+
+// ==========================================
+//  信用账户功能
+// ==========================================
+
+bool BankSystem::creditConsume(int id, double amount) {
+    if (amount <= 0) return false;
+    Account* acc = currentUser->getAccount(id);
+    if (acc == nullptr) return false;
+    CreditAccount* creditAcc = dynamic_cast<CreditAccount*>(acc);
+    if (creditAcc == nullptr) return false;
+    return creditAcc->consume(amount, currentDate);
+}
+
+bool BankSystem::creditCash(int id, double amount) {
+    if (amount <= 0) return false;
+    Account* acc = currentUser->getAccount(id);
+    if (acc == nullptr) return false;
+    CreditAccount* creditAcc = dynamic_cast<CreditAccount*>(acc);
+    if (creditAcc == nullptr) return false;
+    return creditAcc->cashWithdraw(amount, currentDate);
+}
+
+bool BankSystem::creditRepay(int id, double amount) {
+    if (amount <= 0) return false;
+    Account* acc = currentUser->getAccount(id);
+    if (acc == nullptr) return false;
+    CreditAccount* creditAcc = dynamic_cast<CreditAccount*>(acc);
+    if (creditAcc == nullptr) return false;
+    return creditAcc->repay(amount);
+}
+
+bool BankSystem::creditBill(int id) const {
+    Account* acc = currentUser->getAccount(id);
+    if (acc == nullptr) return false;
+    CreditAccount* creditAcc = dynamic_cast<CreditAccount*>(acc);
+    if (creditAcc == nullptr) return false;
+    return creditAcc->getBills();
+}
+
+bool BankSystem::setRepayDay(int id, int day) {
+    Account* acc = currentUser->getAccount(id);
+    if (acc == nullptr) return false;
+    CreditAccount* creditAcc = dynamic_cast<CreditAccount*>(acc);
+    if (creditAcc == nullptr) return false;
+    return creditAcc->setRepayDay(day);
+}

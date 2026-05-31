@@ -166,6 +166,42 @@ bool executeCommand(BankSystem* bank, const string& line, bool isReplay) {
             success = bank->queryFixedDeposits(id);
         }
     }
+    // --- 信用账户命令 ---
+    else if (cmd == "CREDIT_CONSUME") {
+        int id; double amt;
+        if (ss >> id >> amt && noExtraToken(ss)) {
+            success = bank->creditConsume(id, amt);
+            shouldLog = true;
+        }
+    }
+    else if (cmd == "CREDIT_CASH") {
+        int id; double amt;
+        if (ss >> id >> amt && noExtraToken(ss)) {
+            success = bank->creditCash(id, amt);
+            shouldLog = true;
+        }
+    }
+    else if (cmd == "CREDIT_REPAY") {
+        int id; double amt;
+        if (ss >> id >> amt && noExtraToken(ss)) {
+            success = bank->creditRepay(id, amt);
+            shouldLog = true;
+        }
+    }
+    else if (cmd == "CREDIT_BILL") {
+        int id;
+        if (ss >> id && noExtraToken(ss)) {
+            customOutput = true;
+            success = bank->creditBill(id);
+        }
+    }
+    else if (cmd == "SET_REPAY_DAY") {
+        int id; int day;
+        if (ss >> id >> day && noExtraToken(ss)) {
+            success = bank->setRepayDay(id, day);
+            shouldLog = true;
+        }
+    }
     else {
         success = false;
     }
