@@ -1,0 +1,71 @@
+#pragma once
+#ifndef BANKSYSTEM_H
+#define BANKSYSTEM_H
+
+#include <map>
+#include <string>
+#include "User.h" // 引入用户类
+#include "Date.h"  // 引入日期类
+
+class BankSystem {
+private:
+    // 存储所有用户，Key 为用户名，Value 为用户对象的指针
+    std::map<std::string, User*> users;
+
+    // 当前登录的用户指针
+    User* currentUser;
+
+    // 系统的全局当前日期
+    Date currentDate;
+
+    // --- 内部辅助函数 ---
+
+    // 检查账户 ID 是否在全局（所有用户中）唯一 
+    bool isAccountIdUnique(int accountId) const;
+
+    // 跨用户查找账户指针（转账功能需要用到目标账户）
+    Account* findAccountGlobally(int accountId) const;
+
+    // 触发全局利息结算（当日期增加或设置时调用）
+    void triggerGlobalInterestSettlement();
+
+public:
+    // 构造与析构
+    BankSystem();
+    ~BankSystem();
+
+    // ==========================================
+    // 下面的函数返回值均设计为 bool，
+    // 方便外层调用时直接根据 true/false 输出 1 或 0 [cite: 30]
+    // ==========================================
+
+    // --- 1. 基础功能：账户管理 ---
+    bool openAccount(int id, char type, const std::string& name, double amount);
+    bool closeAccount(int id);
+    bool modifyName(int id, const std::string& newName);
+    bool modifyCredit(int id, double newLimit);
+    bool queryAccount(int id) const;
+    bool queryAllAccounts() const;
+
+    // --- 2. 基础功能：资金交易 ---
+    bool deposit(int id, double amount);
+    bool withdraw(int id, double amount);
+    bool transfer(int sourceId, int targetId, double amount);
+
+    // --- 3. 基础功能：日期与利息 ---
+    void showDate() const;
+    bool addDay(int days);
+    bool setDate(int year, int month, int day);
+
+    // --- 4. 多用户管理 (普通指令) ---
+    bool switchUser(const std::string& username);
+    bool whoAmI() const;
+
+    // --- 5. 多用户管理 (管理员专用指令) ---
+    bool createUser(const std::string& username);
+    bool deleteUser(const std::string& username);
+    bool queryUser(const std::string& username) const;
+    bool queryUserList() const;
+};
+
+#endif // BANKSYSTEM_H

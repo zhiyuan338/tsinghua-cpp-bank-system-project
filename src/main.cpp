@@ -1,0 +1,257 @@
+#include <iostream>
+#include <string>
+#include <sstream>
+#include <vector>
+// --- 扁平化引用 ---
+#include "BankSystem.h"
+#include "CommandLog.h"
+#include "FileManager.h"
+
+using namespace std;
+
+bool noExtraToken(stringstream& ss) {
+    string extra;
+    return !(ss >> extra);
+}
+
+bool executeCommand(BankSystem* bank, const string& line, bool isReplay) {
+    stringstream ss(line);
+    string cmd;
+    if (!(ss >> cmd)) return false;
+
+    bool success = false;
+    bool shouldLog = false;
+    bool customOutput = false;
+
+    if (cmd == "OPEN") {
+        int id; char type; string name; double amt;
+        if (ss >> id >> type >> name >> amt && noExtraToken(ss)) {
+            success = bank->openAccount(id, type, name, amt);
+            shouldLog = true;
+        }
+    }
+    else if (cmd == "CLOSE") {
+        int id;
+        if (ss >> id && noExtraToken(ss)) {
+            success = bank->closeAccount(id);
+            shouldLog = true;
+        }
+    }
+    else if (cmd == "MODIFY") {
+        string subCmd;
+        if (ss >> subCmd) {
+            if (subCmd == "NAME") {
+                int id; string newName;
+                if (ss >> id >> newName && noExtraToken(ss)) {
+                    success = bank->modifyName(id, newName);
+                    shouldLog = true;
+                }
+            }
+            else if (subCmd == "CREDIT") {
+                int id; double newLimit;
+                if (ss >> id >> newLimit && noExtraToken(ss)) {
+                    success = bank->modifyCredit(id, newLimit);
+                    shouldLog = true;
+                }
+            }
+        }
+    }
+    else if (cmd == "QUERY") {
+        int id;
+        if (ss >> id && noExtraToken(ss)) {
+            customOutput = true;
+            success = bank->queryAccount(id);
+        }
+    }
+    else if (cmd == "QUERYALL" && noExtraToken(ss)) {
+        customOutput = true;
+        success = bank->queryAllAccounts();
+    }
+    else if (cmd == "DEPOSIT") {
+        int id; double amt;
+        if (ss >> id >> amt && noExtraToken(ss)) {
+            success = bank->deposit(id, amt);
+            shouldLog = true;
+        }
+    }
+    else if (cmd == "WITHDRAW") {
+        int id; double amt;
+        if (ss >> id >> amt && noExtraToken(ss)) {
+            success = bank->withdraw(id, amt);
+            shouldLog = true;
+        }
+    }
+    else if (cmd == "TRANSFER") {
+        int srcId, tgtId; double amt;
+        if (ss >> srcId >> tgtId >> amt && noExtraToken(ss)) {
+            success = bank->transfer(srcId, tgtId, amt);
+            shouldLog = true;
+        }
+    }
+    else if (cmd == "SHOW_DATE" && noExtraToken(ss)) {
+        customOutput = true;
+        bank->showDate();
+        success = true;
+    }
+    // ---------------------------------------------
+    else if (cmd == "ADD_DAY") {
+        int days;
+        if (ss >> days && noExtraToken(ss)) {
+            success = bank->addDay(days);
+            shouldLog = true;
+        }
+    }
+    else if (cmd == "SET_DATE") {
+        int y, m, d;
+        if (ss >> y >> m >> d && noExtraToken(ss)) {
+            success = bank->setDate(y, m, d);
+            shouldLog = true;
+        }
+    }
+    else if (cmd == "CREATE_USER") {
+        string username;
+        if (ss >> username && noExtraToken(ss)) {
+            success = bank->createUser(username);
+            shouldLog = true;
+        }
+    }
+    else if (cmd == "DELETE_USER") {
+        string username;
+        if (ss >> username && noExtraToken(ss)) {
+            success = bank->deleteUser(username);
+            shouldLog = true;
+        }
+    }
+    else if (cmd == "QUERY_USER") {
+        string username;
+        if (ss >> username && noExtraToken(ss)) {
+            customOutput = true;
+            success = bank->queryUser(username);
+        }
+    }
+    else if (cmd == "QUERY_USERLIST" && noExtraToken(ss)) {
+        customOutput = true;
+        success = bank->queryUserList();
+    }
+    else if (cmd == "SWITCH") {
+        string username;
+        if (ss >> username && noExtraToken(ss)) {
+            success = bank->switchUser(username);
+            shouldLog = true;
+        }
+    }
+    else if (cmd == "WHOAMI" && noExtraToken(ss)) {
+        customOutput = true;
+        success = bank->whoAmI();
+    }
+    else {
+        success = false;
+    }
+
+    // 格式A核心：非重放状态下，如果失败输出0；如果成功且不是自定义输出（如OPEN），才输出1
+    if (!isReplay) {
+        if (!success) {
+            cout << "0" << endl;
+        }
+        else if (!customOutput) {
+            cout << "1" << endl;
+        }
+    }
+
+    return success && shouldLog;
+}
+
+int main() {
+    BankSystem* bank = new BankSystem();
+    CommandLog commandLog;
+    string line;
+
+    while (getline(cin, line)) {
+        // --- 保留：清理 Linux 测评机下行尾的 \r 幽灵字符 ---
+        if (!line.empty() && line.back() == '\r') {
+            line.pop_back();
+        }
+
+        if (line.empty()) continue;
+
+        stringstream ss(line);
+        string cmd;
+        ss >> cmd;
+
+        if (cmd == "LOG" && noExtraToken(ss)) {
+            if (!commandLog.printLogs()) {
+                cout << "0" << endl;
+            }
+        }
+        else if (cmd == "SAVE") {
+            string filename;
+            if (ss >> filename && noExtraToken(ss) && FileManager::saveToFile(filename, commandLog.getAllLogs())) {
+                cout << "1" << endl;
+            }
+            else {
+                cout << "0" << endl;
+            }
+        }
+
+        else if (cmd == "RESUME") {
+            string filename;
+            vector<string> savedCommands;
+
+            if (commandLog.getMaxLogId() == 0 && ss >> filename && noExtraToken(ss) && FileManager::loadFromFile(filename, savedCommands)) {
+                BankSystem* tempBank = new BankSystem();
+                CommandLog tempLog;
+                bool ok = true;
+
+                for (const string& savedCmd : savedCommands) {
+                    bool shouldLog = executeCommand(tempBank, savedCmd, true);
+                    if (shouldLog) {
+                        tempLog.addLog(savedCmd);
+                    }
+                    else {
+                        ok = false;
+                        break;
+                    }
+                }
+
+                if (ok) {
+                    delete bank;
+                    bank = tempBank;
+                    commandLog = tempLog;
+                    cout << "1" << endl;
+                }
+                else {
+                    delete tempBank;
+                    cout << "0" << endl;
+                }
+            }
+            else {
+                cout << "0" << endl;
+            }
+        }
+        
+        else if (cmd == "ROLLBACK") {
+            int logId;
+            if (ss >> logId && noExtraToken(ss) && commandLog.truncateTo(logId)) {
+                vector<string> validLogs = commandLog.getAllLogs();
+                delete bank;
+                bank = new BankSystem();
+                for (const string& validCmd : validLogs) {
+                    executeCommand(bank, validCmd, true);
+                }
+                cout << "1" << endl;
+            }
+            else {
+                cout << "0" << endl;
+            }
+        }
+        else {
+            bool shouldLog = executeCommand(bank, line, false);
+            if (shouldLog) {
+                commandLog.addLog(line);
+            }
+        }
+    }
+
+    delete bank;
+    return 0;
+}
