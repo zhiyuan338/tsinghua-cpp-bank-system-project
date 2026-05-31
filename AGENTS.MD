@@ -229,6 +229,155 @@ git commit -m "add fixed deposit feature"
 
 git tag v1.2-fixed-deposit
 ```
+## 自动构建与自动测试要求
+
+当前固定工作流：
+
+```text
+AI修改代码
+↓
+AI生成测试用例
+↓
+Visual Studio 编译
+↓
+自动测试
+↓
+测试通过
+↓
+Git提交
+```
+
+禁止在测试通过前建议用户提交 Git。
+
+---
+
+## Visual Studio 构建环境
+
+当前 Visual Studio 生成的可执行文件路径为：
+
+```text
+C:\KamisatoRingo\Designs\bank-system-project\bank-system-project\x64\Debug\bank-system-project.exe
+```
+
+AI 在生成测试方案时，应默认使用该可执行文件路径。
+
+---
+
+## 自动测试目录约定
+
+项目根目录下建议建立：
+
+```text
+test/
+result/
+```
+
+其中：
+
+```text
+test/
+```
+
+用于存放输入测试文件，例如：
+
+```text
+basic.txt
+fixed_deposit.txt
+rollback.txt
+save_resume.txt
+```
+
+```text
+result/
+```
+
+用于存放测试输出结果，例如：
+
+```text
+basic.out
+fixed_deposit.out
+rollback.out
+save_resume.out
+```
+
+---
+
+## 一条指令自动测试
+
+AI 每次生成测试用例后，必须给出一条可直接复制执行的 PowerShell 测试命令。
+
+固定格式：
+
+```powershell
+& "C:\KamisatoRingo\Designs\bank-system-project\bank-system-project\x64\Debug\bank-system-project.exe" < ".\test\fixed_deposit.txt" > ".\result\fixed_deposit.out"
+```
+
+如果有多个测试文件，应给出连续命令，例如：
+
+```powershell
+& "C:\KamisatoRingo\Designs\bank-system-project\bank-system-project\x64\Debug\bank-system-project.exe" < ".\test\basic.txt" > ".\result\basic.out"
+& "C:\KamisatoRingo\Designs\bank-system-project\bank-system-project\x64\Debug\bank-system-project.exe" < ".\test\fixed_deposit.txt" > ".\result\fixed_deposit.out"
+& "C:\KamisatoRingo\Designs\bank-system-project\bank-system-project\x64\Debug\bank-system-project.exe" < ".\test\rollback.txt" > ".\result\rollback.out"
+& "C:\KamisatoRingo\Designs\bank-system-project\bank-system-project\x64\Debug\bank-system-project.exe" < ".\test\save_resume.txt" > ".\result\save_resume.out"
+```
+
+---
+
+## 一条指令自动构建并测试
+
+如果用户要求“一条指令完成构建和测试”，AI 应优先给出 PowerShell 脚本方案。
+
+建议脚本文件：
+
+```text
+run_tests.ps1
+```
+
+该脚本应完成：
+
+```text
+1. 调用 Visual Studio / MSBuild 编译项目
+2. 检查 exe 是否生成
+3. 创建 result 目录
+4. 依次运行 test 目录下的测试文件
+5. 将输出保存到 result 目录
+6. 输出每个测试是否完成
+```
+
+用户执行方式：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\run_tests.ps1
+```
+
+测试全部完成后，用户再检查 result 中的输出结果。
+
+---
+
+## Git 提交原则补充
+
+AI 只能在以下条件满足后建议 Git 提交：
+
+```text
+1. Visual Studio 编译成功
+2. 自动测试已运行
+3. 用户确认测试结果正确
+```
+
+在此之前，只能建议：
+
+```text
+继续修改
+继续编译
+继续测试
+```
+
+不能建议：
+
+```text
+git commit
+git tag
+```
 
 ---
 

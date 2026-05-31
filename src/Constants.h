@@ -15,6 +15,9 @@ namespace Constants {
     // 信用账户还款日利率: 0.05% (当余额为负数时)
     const double CREDIT_DAILY_OVERDRAFT_RATE = 0.0005;
 
+    // 定期存款年利率: 1.80%
+    const double FIXED_DEPOSIT_ANNUAL_RATE = 0.0180;
+
     // ==========================================
     // 2. 浮点精度设置
     // ==========================================

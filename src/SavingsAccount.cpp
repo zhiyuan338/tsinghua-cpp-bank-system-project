@@ -53,3 +53,82 @@ void SavingsAccount::query() const {
     std::cout << id << " S " << name << " "
         << std::fixed << std::setprecision(2) << outBalance << std::endl;
 }
+
+// ==========================================
+//  定期存款功能实现
+// ==========================================
+
+int SavingsAccount::getNextFixedDepositId() const {
+    return static_cast<int>(fixedDeposits.size()) + 1;
+}
+
+bool SavingsAccount::hasActiveFixedDeposits() const {
+    for (size_t i = 0; i < fixedDeposits.size(); ++i) {
+        if (fixedDeposits[i].isActive) {
+            return true;
+        }
+    }
+    return false;
+}
+
+bool SavingsAccount::createFixedDeposit(double amount, int termDays, const Date& currentDate) {
+    if (amount <= 0 || termDays <= 0) return false;
+    if (amount > balance + Constants::EPS) return false;
+
+    balance -= amount;
+
+    FixedDeposit fd;
+    fd.fdId = getNextFixedDepositId();
+    fd.principal = amount;
+    fd.startDate = currentDate;
+    fd.maturityDate = currentDate;
+    fd.maturityDate.addDays(termDays);
+    fd.termDays = termDays;
+    fd.annualRate = Constants::FIXED_DEPOSIT_ANNUAL_RATE;
+    fd.isActive = true;
+
+    fixedDeposits.push_back(fd);
+    return true;
+}
+
+bool SavingsAccount::withdrawFixedDeposit(int fdId, const Date& currentDate) {
+    for (size_t i = 0; i < fixedDeposits.size(); ++i) {
+        if (fixedDeposits[i].fdId == fdId && fixedDeposits[i].isActive) {
+            FixedDeposit& fd = fixedDeposits[i];
+            double interest = 0.0;
+            double principal = fd.principal;
+
+            // 判断是否到期：!(currentDate < maturityDate) 等价于 currentDate >= maturityDate
+            if (!(currentDate < fd.maturityDate)) {
+                // 到期支取：按定期利率 × 存期 / 365 计算利息
+                interest = principal * fd.annualRate * fd.termDays / static_cast<double>(Constants::DAYS_PER_YEAR);
+            }
+            else {
+                // 提前支取：按活期利率 × 已存天数 / 365 计算利息
+                int daysHeld = fd.startDate.getDistance(currentDate);
+                interest = principal * Constants::SAVINGS_ANNUAL_RATE * daysHeld / static_cast<double>(Constants::DAYS_PER_YEAR);
+            }
+
+            balance += principal + interest;
+            fd.isActive = false;
+            return true;
+        }
+    }
+    return false;
+}
+
+bool SavingsAccount::queryFixedDeposits() const {
+    bool hasActive = false;
+    for (size_t i = 0; i < fixedDeposits.size(); ++i) {
+        if (fixedDeposits[i].isActive) {
+            hasActive = true;
+            const FixedDeposit& fd = fixedDeposits[i];
+            std::cout << fd.fdId << " "
+                << std::fixed << std::setprecision(2) << fd.principal << " "
+                << fd.startDate.getYear() << " " << fd.startDate.getMonth() << " " << fd.startDate.getDay() << " "
+                << fd.maturityDate.getYear() << " " << fd.maturityDate.getMonth() << " " << fd.maturityDate.getDay() << " "
+                << std::fixed << std::setprecision(4) << fd.annualRate << std::endl;
+        }
+    }
+    return hasActive;
+}

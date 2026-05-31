@@ -66,6 +66,11 @@ public:
     bool deleteUser(const std::string& username);
     bool queryUser(const std::string& username) const;
     bool queryUserList() const;
+
+    // --- 6. 定期存款功能 ---
+    bool createFixedDeposit(int id, double amount, int termDays);
+    bool withdrawFixedDeposit(int id, int fdId);
+    bool queryFixedDeposits(int id) const;
 };
 
 #endif // BANKSYSTEM_H

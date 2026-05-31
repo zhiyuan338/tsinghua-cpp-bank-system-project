@@ -144,6 +144,28 @@ bool executeCommand(BankSystem* bank, const string& line, bool isReplay) {
         customOutput = true;
         success = bank->whoAmI();
     }
+    // --- 定期存款命令 ---
+    else if (cmd == "FD_CREATE") {
+        int id; double amt; int termDays;
+        if (ss >> id >> amt >> termDays && noExtraToken(ss)) {
+            success = bank->createFixedDeposit(id, amt, termDays);
+            shouldLog = true;
+        }
+    }
+    else if (cmd == "FD_WITHDRAW") {
+        int id; int fdId;
+        if (ss >> id >> fdId && noExtraToken(ss)) {
+            success = bank->withdrawFixedDeposit(id, fdId);
+            shouldLog = true;
+        }
+    }
+    else if (cmd == "FD_QUERY") {
+        int id;
+        if (ss >> id && noExtraToken(ss)) {
+            customOutput = true;
+            success = bank->queryFixedDeposits(id);
+        }
+    }
     else {
         success = false;
     }

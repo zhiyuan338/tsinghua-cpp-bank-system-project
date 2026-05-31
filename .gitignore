@@ -1,0 +1,32 @@
+# Visual Studio
+.vs/
+*.user
+*.suo
+
+# Build Output
+Debug/
+Release/
+x64/
+x86/
+
+# Compiled Files
+*.obj
+*.exe
+*.ilk
+*.pdb
+*.idb
+
+# Temporary Files
+*.log
+
+# VSCode
+.vscode/settings.json
+
+# Mac/Linux
+.DS_Store
+
+bank-system-project/
+test/
+expected/
+result/
+run_tests.ps1

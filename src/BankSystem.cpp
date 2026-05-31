@@ -69,6 +69,10 @@ bool BankSystem::closeAccount(int id) {
     // 只要绝对值小于 EPS ，就视为余额为0
     if (std::abs(acc->getBalance()) > Constants::EPS) return false;
 
+    // 储蓄账户存在有效定期存款时不允许销户
+    SavingsAccount* savingsAcc = dynamic_cast<SavingsAccount*>(acc);
+    if (savingsAcc != nullptr && savingsAcc->hasActiveFixedDeposits()) return false;
+
     return currentUser->removeAccount(id);
 }
 
@@ -226,4 +230,33 @@ bool BankSystem::queryUserList() const {
         std::cout << "USER " << pair.first << " " << pair.second->getAccountCount() << std::endl;
     }
     return true;
+}
+
+// ==========================================
+//  定期存款功能
+// ==========================================
+
+bool BankSystem::createFixedDeposit(int id, double amount, int termDays) {
+    if (amount <= 0 || termDays <= 0) return false;
+    Account* acc = currentUser->getAccount(id);
+    if (acc == nullptr) return false;
+    SavingsAccount* savingsAcc = dynamic_cast<SavingsAccount*>(acc);
+    if (savingsAcc == nullptr) return false;
+    return savingsAcc->createFixedDeposit(amount, termDays, currentDate);
+}
+
+bool BankSystem::withdrawFixedDeposit(int id, int fdId) {
+    Account* acc = currentUser->getAccount(id);
+    if (acc == nullptr) return false;
+    SavingsAccount* savingsAcc = dynamic_cast<SavingsAccount*>(acc);
+    if (savingsAcc == nullptr) return false;
+    return savingsAcc->withdrawFixedDeposit(fdId, currentDate);
+}
+
+bool BankSystem::queryFixedDeposits(int id) const {
+    Account* acc = currentUser->getAccount(id);
+    if (acc == nullptr) return false;
+    SavingsAccount* savingsAcc = dynamic_cast<SavingsAccount*>(acc);
+    if (savingsAcc == nullptr) return false;
+    return savingsAcc->queryFixedDeposits();
 }
