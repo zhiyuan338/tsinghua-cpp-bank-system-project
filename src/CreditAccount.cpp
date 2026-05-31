@@ -40,8 +40,10 @@ void CreditAccount::settleInterest(const Date& currentDate) {
     while (stepDate < currentDate) {
         int daysInYear = stepDate.getDaysInCurrentYear();
 
-        if (balance > 0) {
+        if (balance >= 0) {
             longAcc += (static_cast<long double>(balance) * static_cast<long double>(Constants::CREDIT_ANNUAL_RATE)) / daysInYear;
+        } else if (debts.empty()) {
+            longAcc += static_cast<long double>(balance) * Constants::CREDIT_DAILY_OVERDRAFT_RATE;
         }
 
         bool isMonthEnd = stepDate.isEndOfMonth();
