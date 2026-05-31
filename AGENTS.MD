@@ -229,142 +229,142 @@ git commit -m "add fixed deposit feature"
 
 git tag v1.2-fixed-deposit
 ```
-## 自动构建与自动测试要求
+## 自动测试生成与审阅要求
 
-当前固定工作流：
+每次完成一个阶段性功能后，AI 必须帮助用户建立自动测试流程。
+
+固定工作流为：
 
 ```text
 AI修改代码
 ↓
 AI生成测试用例
 ↓
-Visual Studio 编译
+AI审阅测试用例
 ↓
-自动测试
+AI生成 run_tests.ps1
 ↓
-测试通过
+用户在 Visual Studio 编译一次
 ↓
-Git提交
+用户执行一条 PowerShell 指令自动测试
+↓
+测试通过后再 Git 提交
 ```
 
 禁止在测试通过前建议用户提交 Git。
 
 ---
 
-## Visual Studio 构建环境
+## 测试用例生成要求
 
-当前 Visual Studio 生成的可执行文件路径为：
-
-```text
-C:\KamisatoRingo\Designs\bank-system-project\bank-system-project\x64\Debug\bank-system-project.exe
-```
-
-AI 在生成测试方案时，应默认使用该可执行文件路径。
-
----
-
-## 自动测试目录约定
-
-项目根目录下建议建立：
-
-```text
-test/
-result/
-```
-
-其中：
+AI 在生成测试用例时，应自动创建或更新：
 
 ```text
 test/
 ```
 
-用于存放输入测试文件，例如：
+目录。
+
+测试文件统一使用：
 
 ```text
-basic.txt
-fixed_deposit.txt
-rollback.txt
-save_resume.txt
+*.txt
 ```
 
+格式。
+
+每个测试文件应只包含可被程序直接读取的命令，不要在测试输入文件中加入中文说明、注释或无效命令。
+
+AI 应另外在回复中说明每个测试文件的测试目的和预期结果。
+
+---
+
+## 测试用例审阅要求
+
+AI 生成测试用例后，必须自行审阅测试覆盖范围。
+
+审阅内容包括：
+
 ```text
-result/
+1. 是否覆盖本次新增功能
+2. 是否覆盖基础功能回归
+3. 是否覆盖异常输入
+4. 是否覆盖边界情况
+5. 是否覆盖 LOG / ROLLBACK
+6. 是否覆盖 SAVE / RESUME
+7. 测试命令是否符合当前程序支持的命令格式
+8. 测试文件中是否没有无效注释或说明文字
 ```
 
-用于存放测试输出结果，例如：
+审阅后必须输出：
 
 ```text
-basic.out
-fixed_deposit.out
-rollback.out
-save_resume.out
+【测试覆盖审阅】
+【可能不足之处】
+【是否可以进入编译测试】
 ```
 
 ---
 
-## 一条指令自动测试
+## 自动测试脚本要求
 
-AI 每次生成测试用例后，必须给出一条可直接复制执行的 PowerShell 测试命令。
-
-固定格式：
-
-```powershell
-& "C:\KamisatoRingo\Designs\bank-system-project\bank-system-project\x64\Debug\bank-system-project.exe" < ".\test\fixed_deposit.txt" > ".\result\fixed_deposit.out"
-```
-
-如果有多个测试文件，应给出连续命令，例如：
-
-```powershell
-& "C:\KamisatoRingo\Designs\bank-system-project\bank-system-project\x64\Debug\bank-system-project.exe" < ".\test\basic.txt" > ".\result\basic.out"
-& "C:\KamisatoRingo\Designs\bank-system-project\bank-system-project\x64\Debug\bank-system-project.exe" < ".\test\fixed_deposit.txt" > ".\result\fixed_deposit.out"
-& "C:\KamisatoRingo\Designs\bank-system-project\bank-system-project\x64\Debug\bank-system-project.exe" < ".\test\rollback.txt" > ".\result\rollback.out"
-& "C:\KamisatoRingo\Designs\bank-system-project\bank-system-project\x64\Debug\bank-system-project.exe" < ".\test\save_resume.txt" > ".\result\save_resume.out"
-```
-
----
-
-## 一条指令自动构建并测试
-
-如果用户要求“一条指令完成构建和测试”，AI 应优先给出 PowerShell 脚本方案。
-
-建议脚本文件：
+AI 必须生成或更新：
 
 ```text
 run_tests.ps1
 ```
 
-该脚本应完成：
+该脚本用于一条指令自动运行所有测试。
+
+脚本至少应完成：
 
 ```text
-1. 调用 Visual Studio / MSBuild 编译项目
-2. 检查 exe 是否生成
-3. 创建 result 目录
-4. 依次运行 test 目录下的测试文件
-5. 将输出保存到 result 目录
-6. 输出每个测试是否完成
+1. 检查可执行文件是否存在
+2. 创建 result/ 目录
+3. 遍历或依次运行 test/ 下的测试文件
+4. 将每个测试输出保存到 result/ 下
+5. 显示每个测试是否执行完成
+6. 最后提示用户查看 result/ 输出
 ```
 
-用户执行方式：
+---
+
+## 当前 Visual Studio 可执行文件路径
+
+当前项目编译后的可执行文件路径为：
+
+```text
+C:\KamisatoRingo\Designs\bank-system-project\bank-system-project\x64\Debug\bank-system-project.exe
+```
+
+AI 生成 `run_tests.ps1` 时，应默认使用该路径。
+
+---
+
+## 一条指令测试方式
+
+用户在 Visual Studio 编译成功后，只需要在项目根目录执行：
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\run_tests.ps1
 ```
 
-测试全部完成后，用户再检查 result 中的输出结果。
+即可自动运行测试。
 
 ---
 
-## Git 提交原则补充
+## Git 提交前置条件
 
-AI 只能在以下条件满足后建议 Git 提交：
+只有在以下条件全部满足后，AI 才能建议 Git 提交或打 tag：
 
 ```text
 1. Visual Studio 编译成功
-2. 自动测试已运行
-3. 用户确认测试结果正确
+2. run_tests.ps1 已成功执行
+3. result/ 中输出结果已检查
+4. 用户确认测试结果正确
 ```
 
-在此之前，只能建议：
+在此之前，AI 只能建议：
 
 ```text
 继续修改
@@ -372,12 +372,90 @@ AI 只能在以下条件满足后建议 Git 提交：
 继续测试
 ```
 
-不能建议：
+不得建议：
 
 ```text
 git commit
 git tag
 ```
+
+
+## 自动测试与参考答案要求（更新版）
+
+### 工作流程
+
+1. AI 修改代码或新增功能。
+2. AI 自动生成测试用例（`test/*.txt`）和参考正确答案（`expected/*.out`）。
+3. AI 审阅测试用例覆盖率和正确性。
+4. 用户在 Visual Studio 编译一次可执行文件。
+5. 用户执行一条 PowerShell 指令：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\run_tests.ps1
+```
+
+6. 脚本运行自动测试：
+
+   * 读取 `test/*.txt`
+   * 将输出写入 `result/*.out`
+   * 自动与 `expected/*.out` 对比
+   * 输出 PASS / FAIL 状态
+7. 所有测试通过后，再进行 Git commit / tag。
+
+---
+
+### AI 测试生成与审阅要求
+
+* 测试文件目录：`test/`。
+* 参考答案目录：`expected/`。
+* 自动测试输出目录：`result/`。
+* 每条测试文件只包含可被程序直接读取的命令，不包含注释。
+* 参考答案必须准确模拟程序理论输出。
+* 测试用例必须覆盖：
+
+  * 基础功能回归
+  * 定期存款创建、查询、提前支取、到期支取
+  * 异常情况（余额不足、账户不存在、非储蓄账户、重复支取）
+  * LOG / ROLLBACK
+  * SAVE / RESUME
+* AI 必须审阅测试用例，确保覆盖完整并符合命令格式。
+* AI 输出测试覆盖审阅报告，包括可能不足之处及是否可以执行自动测试。
+
+---
+
+### run_tests.ps1 脚本要求
+
+* 检查可执行文件是否存在。
+* 自动创建 `result/` 目录。
+* 遍历或依次执行 `test/*.txt`。
+* 输出保存到 `result/*.out`。
+* 与 `expected/*.out` 自动比较。
+* 输出每个测试的 PASS / FAIL 状态。
+* 显示最终统计：通过数量 / 失败数量。
+* 脚本必须兼容 Windows PowerShell 5.1。
+* 脚本中不得使用 PowerShell 7 特性或复杂语法。
+
+---
+
+### 用户操作要求
+
+* 用户只需操作中间步骤：
+
+  1. Visual Studio 编译可执行文件
+  2. 执行 `run_tests.ps1`
+* 测试通过前，不得进行 Git 提交或打 tag。
+* 测试通过后，再进行 Git 提交和里程碑 Tag。
+* 自动测试完成后，用户可查看 `result/` 与 `expected/` 输出对比，确认全部通过。
+* 任何新功能或修改，必须经过此流程验证。
+
+
+
+
+
+```
+
+
+
 
 ---
 

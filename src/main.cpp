@@ -6,6 +6,7 @@
 #include "BankSystem.h"
 #include "CommandLog.h"
 #include "FileManager.h"
+#include "Config.h"
 
 using namespace std;
 
@@ -145,21 +146,21 @@ bool executeCommand(BankSystem* bank, const string& line, bool isReplay) {
         success = bank->whoAmI();
     }
     // --- 定期存款命令 ---
-    else if (cmd == "FD_CREATE") {
+    else if (cmd == "FD_CREATE" && Config::ENABLE_FIXED_DEPOSIT) {
         int id; double amt; int termDays;
         if (ss >> id >> amt >> termDays && noExtraToken(ss)) {
             success = bank->createFixedDeposit(id, amt, termDays);
             shouldLog = true;
         }
     }
-    else if (cmd == "FD_WITHDRAW") {
+    else if (cmd == "FD_WITHDRAW" && Config::ENABLE_FIXED_DEPOSIT) {
         int id; int fdId;
         if (ss >> id >> fdId && noExtraToken(ss)) {
             success = bank->withdrawFixedDeposit(id, fdId);
             shouldLog = true;
         }
     }
-    else if (cmd == "FD_QUERY") {
+    else if (cmd == "FD_QUERY" && Config::ENABLE_FIXED_DEPOSIT) {
         int id;
         if (ss >> id && noExtraToken(ss)) {
             customOutput = true;
@@ -167,35 +168,35 @@ bool executeCommand(BankSystem* bank, const string& line, bool isReplay) {
         }
     }
     // --- 信用账户命令 ---
-    else if (cmd == "CREDIT_CONSUME") {
+    else if (cmd == "CREDIT_CONSUME" && Config::ENABLE_REAL_CREDIT) {
         int id; double amt;
         if (ss >> id >> amt && noExtraToken(ss)) {
             success = bank->creditConsume(id, amt);
             shouldLog = true;
         }
     }
-    else if (cmd == "CREDIT_CASH") {
+    else if (cmd == "CREDIT_CASH" && Config::ENABLE_REAL_CREDIT) {
         int id; double amt;
         if (ss >> id >> amt && noExtraToken(ss)) {
             success = bank->creditCash(id, amt);
             shouldLog = true;
         }
     }
-    else if (cmd == "CREDIT_REPAY") {
+    else if (cmd == "CREDIT_REPAY" && Config::ENABLE_REAL_CREDIT) {
         int id; double amt;
         if (ss >> id >> amt && noExtraToken(ss)) {
             success = bank->creditRepay(id, amt);
             shouldLog = true;
         }
     }
-    else if (cmd == "CREDIT_BILL") {
+    else if (cmd == "CREDIT_BILL" && Config::ENABLE_REAL_CREDIT) {
         int id;
         if (ss >> id && noExtraToken(ss)) {
             customOutput = true;
             success = bank->creditBill(id);
         }
     }
-    else if (cmd == "SET_REPAY_DAY") {
+    else if (cmd == "SET_REPAY_DAY" && Config::ENABLE_REAL_CREDIT) {
         int id; int day;
         if (ss >> id >> day && noExtraToken(ss)) {
             success = bank->setRepayDay(id, day);
