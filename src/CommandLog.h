@@ -25,5 +25,5 @@ public:
     const std::vector<std::string>& getAllLogs() const { return logs; }
 
     // 获取当前最大日志 ID
-    int getMaxLogId() const { return logs.size(); }
+    int getMaxLogId() const { return static_cast<int>(logs.size()); }
 };

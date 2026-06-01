@@ -8,6 +8,16 @@
 #include "User.h" // 引入用户类
 #include "Date.h"  // 引入日期类
 
+struct InvestmentProduct {
+    std::string name;
+    double annualRate;
+    int termDays;
+
+    InvestmentProduct() : name(""), annualRate(0.0), termDays(0) {}
+    InvestmentProduct(const std::string& _name, double _annualRate, int _termDays)
+        : name(_name), annualRate(_annualRate), termDays(_termDays) {}
+};
+
 class BankSystem {
 private:
     // 存储所有用户，Key 为用户名，Value 为用户对象的指针
@@ -24,6 +34,9 @@ private:
 
     // 日志重放状态，用于 SAVE / RESUME / ROLLBACK 恢复安全状态
     bool replayMode;
+
+    // 投资理财产品目录，由系统统一管理，用户只保存持仓。
+    std::map<std::string, InvestmentProduct> investmentProducts;
 
     // --- 内部辅助函数 ---
 
@@ -96,6 +109,13 @@ public:
     bool unlockUser(const std::string& username);
     bool applySecurityState(const std::string& username, const std::string& password, int failedCount, bool locked);
     void appendSecurityStateCommands(std::vector<std::string>& commands) const;
+
+    // --- 9. 投资理财功能 ---
+    bool createInvestmentProduct(const std::string& name, double annualRate, int termDays);
+    bool deleteInvestmentProduct(const std::string& name);
+    bool buyInvestment(int id, const std::string& productName, double amount);
+    bool redeemInvestment(int id, const std::string& productName, double amount);
+    bool queryInvestments(int id) const;
 };
 
 #endif // BANKSYSTEM_H

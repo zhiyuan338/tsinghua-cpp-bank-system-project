@@ -83,6 +83,9 @@ bool BankSystem::closeAccount(int id) {
     SavingsAccount* savingsAcc = dynamic_cast<SavingsAccount*>(acc);
     if (savingsAcc != nullptr && savingsAcc->hasActiveFixedDeposits()) return false;
 
+    // 投资持仓仍然需要原账户赎回，因此存在有效持仓时不允许销户。
+    if (Config::ENABLE_INVESTMENT && currentUser->hasActiveInvestmentsForAccount(id)) return false;
+
     return currentUser->removeAccount(id);
 }
 
@@ -421,4 +424,71 @@ void BankSystem::appendSecurityStateCommands(std::vector<std::string>& commands)
             + " " + (user->isLocked() ? "1" : "0");
         commands.push_back(command);
     }
+}
+
+// ==========================================
+//  投资理财功能
+// ==========================================
+
+bool BankSystem::createInvestmentProduct(const std::string& name, double annualRate, int termDays) {
+    if (!Config::ENABLE_INVESTMENT) return false;
+    if (Config::ENABLE_SECURITY && !replayMode && !isSecurityAdmin()) return false;
+    if (currentUser->getUsername() != Constants::ADMIN_USER) return false;
+    if (name.empty() || annualRate <= 0 || termDays <= 0) return false;
+    if (investmentProducts.find(name) != investmentProducts.end()) return false;
+
+    investmentProducts[name] = InvestmentProduct(name, annualRate, termDays);
+    return true;
+}
+
+bool BankSystem::deleteInvestmentProduct(const std::string& name) {
+    if (!Config::ENABLE_INVESTMENT) return false;
+    if (Config::ENABLE_SECURITY && !replayMode && !isSecurityAdmin()) return false;
+    if (currentUser->getUsername() != Constants::ADMIN_USER) return false;
+
+    auto it = investmentProducts.find(name);
+    if (it == investmentProducts.end()) return false;
+
+    investmentProducts.erase(it);
+    return true;
+}
+
+bool BankSystem::buyInvestment(int id, const std::string& productName, double amount) {
+    if (!Config::ENABLE_INVESTMENT) return false;
+    if (amount <= 0) return false;
+
+    auto productIt = investmentProducts.find(productName);
+    if (productIt == investmentProducts.end()) return false;
+
+    Account* acc = currentUser->getAccount(id);
+    if (acc == nullptr) return false;
+    if (!acc->withdraw(amount)) return false;
+
+    Date maturityDate = currentDate;
+    maturityDate.addDays(productIt->second.termDays);
+    currentUser->addInvestment(id, productName, amount, productIt->second.annualRate,
+        productIt->second.termDays, currentDate, maturityDate);
+    return true;
+}
+
+bool BankSystem::redeemInvestment(int id, const std::string& productName, double amount) {
+    if (!Config::ENABLE_INVESTMENT) return false;
+    if (amount <= 0) return false;
+
+    Account* acc = currentUser->getAccount(id);
+    if (acc == nullptr) return false;
+
+    double payout = 0.0;
+    if (!currentUser->redeemInvestment(id, productName, amount, currentDate, payout)) return false;
+
+    return acc->deposit(payout);
+}
+
+bool BankSystem::queryInvestments(int id) const {
+    if (!Config::ENABLE_INVESTMENT) return false;
+
+    Account* acc = currentUser->getAccount(id);
+    if (acc == nullptr) return false;
+
+    return currentUser->queryInvestments(id, currentDate);
 }

@@ -242,6 +242,42 @@ bool executeCommand(BankSystem* bank, const string& line, bool isReplay) {
             shouldLog = true;
         }
     }
+    // --- 投资理财命令 ---
+    else if (cmd == "CREATE_PRODUCT" && Config::ENABLE_INVESTMENT) {
+        string name; double rate; int termDays;
+        if (ss >> name >> rate >> termDays && noExtraToken(ss)) {
+            success = bank->createInvestmentProduct(name, rate, termDays);
+            shouldLog = true;
+        }
+    }
+    else if (cmd == "DELETE_PRODUCT" && Config::ENABLE_INVESTMENT) {
+        string name;
+        if (ss >> name && noExtraToken(ss)) {
+            success = bank->deleteInvestmentProduct(name);
+            shouldLog = true;
+        }
+    }
+    else if (cmd == "BUY_INVESTMENT" && Config::ENABLE_INVESTMENT) {
+        int id; string productName; double amount;
+        if (ss >> id >> productName >> amount && noExtraToken(ss)) {
+            success = bank->buyInvestment(id, productName, amount);
+            shouldLog = true;
+        }
+    }
+    else if (cmd == "REDEEM_INVESTMENT" && Config::ENABLE_INVESTMENT) {
+        int id; string productName; double amount;
+        if (ss >> id >> productName >> amount && noExtraToken(ss)) {
+            success = bank->redeemInvestment(id, productName, amount);
+            shouldLog = true;
+        }
+    }
+    else if (cmd == "QUERY_INVESTMENT" && Config::ENABLE_INVESTMENT) {
+        int id;
+        if (ss >> id && noExtraToken(ss)) {
+            customOutput = true;
+            success = bank->queryInvestments(id);
+        }
+    }
     else {
         success = false;
     }

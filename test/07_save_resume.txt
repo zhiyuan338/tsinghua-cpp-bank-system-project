@@ -1,0 +1,3 @@
+RESUME fd_test_save.txt
+FD_QUERY 1001
+QUERY 1001

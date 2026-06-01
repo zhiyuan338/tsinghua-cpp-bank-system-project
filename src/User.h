@@ -3,7 +3,24 @@
 
 #include <string>
 #include <map>
+#include <vector>
 #include "Account.h"
+
+struct InvestmentHolding {
+    int accountId;
+    std::string productName;
+    double amount;
+    double annualRate;
+    int termDays;
+    Date startDate;
+    Date maturityDate;
+    bool isActive;
+
+    InvestmentHolding(int _accountId, const std::string& _productName, double _amount,
+        double _annualRate, int _termDays, const Date& _startDate, const Date& _maturityDate)
+        : accountId(_accountId), productName(_productName), amount(_amount), annualRate(_annualRate),
+          termDays(_termDays), startDate(_startDate), maturityDate(_maturityDate), isActive(true) {}
+};
 
 class User {
 private:
@@ -16,6 +33,9 @@ private:
     // Value (Account*): 指向具体账户（储蓄或信用）的指针
     // 为什么用指针？因为 Account 是抽象基类，且我们要利用多态特性！
     std::map<int, Account*> accounts;
+
+    // 投资理财持仓，按用户统一管理，并记录资金来源账户 ID。
+    std::vector<InvestmentHolding> investments;
 
 public:
     // 构造函数
@@ -55,11 +75,19 @@ public:
     void unlock();
     void setSecurityState(const std::string& newPassword, int failedCount, bool isLocked);
 
+    // --- 投资理财接口 ---
+    void addInvestment(int accountId, const std::string& productName, double amount,
+        double annualRate, int termDays, const Date& startDate, const Date& maturityDate);
+    bool redeemInvestment(int accountId, const std::string& productName, double amount,
+        const Date& currentDate, double& payout);
+    bool queryInvestments(int accountId, const Date& currentDate) const;
+    bool hasActiveInvestmentsForAccount(int accountId) const;
+
     // 判断名下是否还有账户 (对应 DELETE_USER 命令：要求用户名下没有任何账户才能删除) [cite: 128]
     bool hasAccounts() const { return !accounts.empty(); }
 
     // 获取账户数量
-    int getAccountCount() const { return accounts.size(); }
+    int getAccountCount() const { return static_cast<int>(accounts.size()); }
 };
 
 #endif // USER_H

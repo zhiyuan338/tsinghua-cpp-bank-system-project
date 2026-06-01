@@ -60,7 +60,8 @@ $saveFiles = @(
     ".\fd_test_save.txt",
     ".\credit_save.txt",
     ".\security_disabled_save.txt",
-    ".\security_enabled_save.txt"
+    ".\security_enabled_save.txt",
+    ".\investment_save.txt"
 )
 foreach ($saveFile in $saveFiles) {
     Remove-Item -LiteralPath $saveFile -Force -ErrorAction SilentlyContinue
@@ -69,10 +70,14 @@ foreach ($saveFile in $saveFiles) {
 Write-Green "  OK: result/ directory ready."
 
 $SecurityEnabled = $false
+$InvestmentEnabled = $false
 if (Test-Path -LiteralPath $ConfigFile) {
     $configText = [string](Get-Content -LiteralPath $ConfigFile -Raw -Encoding UTF8)
     if ($configText -match "const\s+bool\s+ENABLE_SECURITY\s*=\s*true\s*;") {
         $SecurityEnabled = $true
+    }
+    if ($configText -match "const\s+bool\s+ENABLE_INVESTMENT\s*=\s*true\s*;") {
+        $InvestmentEnabled = $true
     }
 }
 
@@ -81,14 +86,36 @@ Write-Cyan "  Step 3: Selecting tests"
 Write-Cyan "========================================"
 
 $allTests = @(Get-ChildItem -LiteralPath $TestDir -Filter "*.txt" -File | Sort-Object Name)
+$tests = @()
 if ($SecurityEnabled) {
     Write-Yellow "  Mode: ENABLE_SECURITY=true"
-    $tests = @($allTests | Where-Object { $_.Name -like "security_enabled_*.txt" })
+    $tests += @($allTests | Where-Object { $_.Name -like "security_enabled_*.txt" })
 }
 else {
     Write-Yellow "  Mode: ENABLE_SECURITY=false"
-    $tests = @($allTests | Where-Object { $_.Name -notlike "security_enabled_*.txt" })
+    $tests += @($allTests | Where-Object {
+        $_.Name -notlike "security_enabled_*.txt" -and
+        $_.Name -notlike "security_investment_enabled_*.txt" -and
+        $_.Name -notlike "investment_enabled_*.txt" -and
+        $_.Name -notlike "investment_disabled_*.txt"
+    })
 }
+
+if ($InvestmentEnabled) {
+    Write-Yellow "  Mode: ENABLE_INVESTMENT=true"
+    if ($SecurityEnabled) {
+        $tests += @($allTests | Where-Object { $_.Name -like "security_investment_enabled_*.txt" })
+    }
+    else {
+        $tests += @($allTests | Where-Object { $_.Name -like "investment_enabled_*.txt" })
+    }
+}
+else {
+    Write-Yellow "  Mode: ENABLE_INVESTMENT=false"
+    $tests += @($allTests | Where-Object { $_.Name -like "investment_disabled_*.txt" })
+}
+
+$tests = @($tests | Sort-Object Name -Unique)
 
 if ($tests.Count -eq 0) {
     Write-Red "  ERROR: No matching test/*.txt files found."

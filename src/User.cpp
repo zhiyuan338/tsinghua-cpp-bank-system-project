@@ -1,4 +1,16 @@
 #include "User.h"
+#include "Constants.h"
+#include <iostream>
+#include <iomanip>
+
+static double calculateInvestmentIncome(const InvestmentHolding& holding, double amount, const Date& currentDate) {
+    if (!(currentDate < holding.maturityDate)) {
+        return amount * holding.annualRate * holding.termDays / static_cast<double>(Constants::DAYS_PER_YEAR);
+    }
+
+    int daysHeld = holding.startDate.getDistance(currentDate);
+    return amount * Constants::SAVINGS_ANNUAL_RATE * daysHeld / static_cast<double>(Constants::DAYS_PER_YEAR);
+}
 
 // 1. 构造函数
 User::User(const std::string& name) : username(name), password("123456"), failedLoginCount(0), locked(false) {
@@ -76,4 +88,74 @@ void User::setSecurityState(const std::string& newPassword, int failedCount, boo
     password = newPassword;
     failedLoginCount = failedCount;
     locked = isLocked;
+}
+
+void User::addInvestment(int accountId, const std::string& productName, double amount,
+    double annualRate, int termDays, const Date& startDate, const Date& maturityDate) {
+    investments.push_back(InvestmentHolding(accountId, productName, amount, annualRate, termDays, startDate, maturityDate));
+}
+
+bool User::redeemInvestment(int accountId, const std::string& productName, double amount,
+    const Date& currentDate, double& payout) {
+    if (amount <= 0) return false;
+
+    double available = 0.0;
+    for (size_t i = 0; i < investments.size(); ++i) {
+        if (investments[i].isActive && investments[i].accountId == accountId && investments[i].productName == productName) {
+            available += investments[i].amount;
+        }
+    }
+    if (available + Constants::EPS < amount) return false;
+
+    double remaining = amount;
+    payout = 0.0;
+    for (size_t i = 0; i < investments.size(); ++i) {
+        InvestmentHolding& holding = investments[i];
+        if (!holding.isActive || holding.accountId != accountId || holding.productName != productName) continue;
+
+        double redeemAmount = holding.amount;
+        if (redeemAmount > remaining) {
+            redeemAmount = remaining;
+        }
+
+        double income = calculateInvestmentIncome(holding, redeemAmount, currentDate);
+        payout += redeemAmount + income;
+        holding.amount -= redeemAmount;
+
+        if (holding.amount <= Constants::EPS) {
+            holding.amount = 0.0;
+            holding.isActive = false;
+        }
+
+        remaining -= redeemAmount;
+        if (remaining <= Constants::EPS) break;
+    }
+
+    return true;
+}
+
+bool User::queryInvestments(int accountId, const Date& currentDate) const {
+    bool hasActive = false;
+    for (size_t i = 0; i < investments.size(); ++i) {
+        const InvestmentHolding& holding = investments[i];
+        if (!holding.isActive || holding.accountId != accountId) continue;
+
+        hasActive = true;
+        double income = calculateInvestmentIncome(holding, holding.amount, currentDate);
+        std::cout << holding.productName << " "
+            << std::fixed << std::setprecision(2) << holding.amount << " "
+            << std::fixed << std::setprecision(2) << income << " "
+            << holding.maturityDate.getYear() << " " << holding.maturityDate.getMonth() << " " << holding.maturityDate.getDay()
+            << std::endl;
+    }
+    return hasActive;
+}
+
+bool User::hasActiveInvestmentsForAccount(int accountId) const {
+    for (size_t i = 0; i < investments.size(); ++i) {
+        if (investments[i].isActive && investments[i].accountId == accountId) {
+            return true;
+        }
+    }
+    return false;
 }
