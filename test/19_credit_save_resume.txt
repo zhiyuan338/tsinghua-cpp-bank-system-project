@@ -1,3 +1,0 @@
-RESUME credit_save.txt
-CREDIT_BILL 2001
-QUERY 2001
