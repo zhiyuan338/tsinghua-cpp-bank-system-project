@@ -44,6 +44,24 @@ void BankSystem::triggerGlobalInterestSettlement() {
     }
 }
 
+bool BankSystem::isSharedWithUser(int accountId, const std::string& username) const {
+    auto it = sharedAccountUsers.find(accountId);
+    if (it == sharedAccountUsers.end()) return false;
+
+    for (size_t i = 0; i < it->second.size(); ++i) {
+        if (it->second[i] == username) {
+            return true;
+        }
+    }
+    return false;
+}
+
+Account* BankSystem::findSharedAccountForCurrentUser(int accountId) const {
+    if (!Config::ENABLE_SHARED_ACCOUNT || currentUser == nullptr) return nullptr;
+    if (!isSharedWithUser(accountId, currentUser->getUsername())) return nullptr;
+    return findAccountGlobally(accountId);
+}
+
 void BankSystem::setReplayMode(bool mode) {
     replayMode = mode;
 }
@@ -86,6 +104,10 @@ bool BankSystem::closeAccount(int id) {
     // 投资持仓仍然需要原账户赎回，因此存在有效持仓时不允许销户。
     if (Config::ENABLE_INVESTMENT && currentUser->hasActiveInvestmentsForAccount(id)) return false;
 
+    if (Config::ENABLE_SHARED_ACCOUNT) {
+        sharedAccountUsers.erase(id);
+    }
+
     return currentUser->removeAccount(id);
 }
 
@@ -110,6 +132,9 @@ bool BankSystem::modifyCredit(int id, double newLimit) {
 
 bool BankSystem::queryAccount(int id) const {
     Account* acc = currentUser->getAccount(id);
+    if (acc == nullptr) {
+        acc = findSharedAccountForCurrentUser(id);
+    }
     if (acc == nullptr) return false;
 
     acc->query();
@@ -129,6 +154,9 @@ bool BankSystem::queryAllAccounts() const {
 bool BankSystem::deposit(int id, double amount) {
     if (amount < 0) return false; 
     Account* acc = currentUser->getAccount(id);
+    if (acc == nullptr) {
+        acc = findSharedAccountForCurrentUser(id);
+    }
     if (acc == nullptr) return false;
     return acc->deposit(amount);
 }
@@ -218,6 +246,27 @@ bool BankSystem::deleteUser(const std::string& username) {
     auto it = users.find(username);
     if (it == users.end()) return false;
     if (it->second->hasAccounts()) return false;
+
+    if (Config::ENABLE_SHARED_ACCOUNT) {
+        for (auto mapIt = sharedAccountUsers.begin(); mapIt != sharedAccountUsers.end(); ) {
+            std::vector<std::string>& sharedUsers = mapIt->second;
+            for (size_t i = 0; i < sharedUsers.size(); ) {
+                if (sharedUsers[i] == username) {
+                    sharedUsers.erase(sharedUsers.begin() + static_cast<int>(i));
+                }
+                else {
+                    ++i;
+                }
+            }
+
+            if (sharedUsers.empty()) {
+                mapIt = sharedAccountUsers.erase(mapIt);
+            }
+            else {
+                ++mapIt;
+            }
+        }
+    }
 
     delete it->second;
     users.erase(it);
@@ -491,4 +540,74 @@ bool BankSystem::queryInvestments(int id) const {
     if (acc == nullptr) return false;
 
     return currentUser->queryInvestments(id, currentDate);
+}
+
+// ==========================================
+//  共享账户功能
+// ==========================================
+
+bool BankSystem::shareAccount(int id, const std::string& username) {
+    if (!Config::ENABLE_SHARED_ACCOUNT) return false;
+    if (currentUser == nullptr) return false;
+    if (currentUser->getAccount(id) == nullptr) return false;
+    if (users.find(username) == users.end()) return false;
+    if (username == currentUser->getUsername()) return false;
+    if (isSharedWithUser(id, username)) return false;
+
+    sharedAccountUsers[id].push_back(username);
+    return true;
+}
+
+bool BankSystem::unshareAccount(int id, const std::string& username) {
+    if (!Config::ENABLE_SHARED_ACCOUNT) return false;
+    if (currentUser == nullptr) return false;
+    if (currentUser->getAccount(id) == nullptr) return false;
+    if (username == currentUser->getUsername()) return false;
+
+    auto it = sharedAccountUsers.find(id);
+    if (it == sharedAccountUsers.end()) return false;
+
+    for (size_t i = 0; i < it->second.size(); ++i) {
+        if (it->second[i] == username) {
+            it->second.erase(it->second.begin() + static_cast<int>(i));
+            if (it->second.empty()) {
+                sharedAccountUsers.erase(it);
+            }
+            return true;
+        }
+    }
+    return false;
+}
+
+bool BankSystem::querySharedAccounts() const {
+    if (!Config::ENABLE_SHARED_ACCOUNT) return false;
+    if (currentUser == nullptr) return false;
+
+    bool hasShared = false;
+    std::string username = currentUser->getUsername();
+    for (const auto& pair : sharedAccountUsers) {
+        if (isSharedWithUser(pair.first, username)) {
+            Account* acc = findAccountGlobally(pair.first);
+            if (acc != nullptr) {
+                acc->query();
+                hasShared = true;
+            }
+        }
+    }
+
+    return hasShared;
+}
+
+bool BankSystem::queryShareUsers(int id) const {
+    if (!Config::ENABLE_SHARED_ACCOUNT) return false;
+    if (currentUser == nullptr) return false;
+    if (currentUser->getAccount(id) == nullptr) return false;
+
+    auto it = sharedAccountUsers.find(id);
+    if (it == sharedAccountUsers.end() || it->second.empty()) return false;
+
+    for (size_t i = 0; i < it->second.size(); ++i) {
+        std::cout << "SHARED_USER " << it->second[i] << std::endl;
+    }
+    return true;
 }

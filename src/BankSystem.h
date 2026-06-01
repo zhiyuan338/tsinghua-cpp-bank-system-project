@@ -38,6 +38,9 @@ private:
     // 投资理财产品目录，由系统统一管理，用户只保存持仓。
     std::map<std::string, InvestmentProduct> investmentProducts;
 
+    // 共享账户授权表：Key 为账户 ID，Value 为可访问该账户的用户名列表。
+    std::map<int, std::vector<std::string>> sharedAccountUsers;
+
     // --- 内部辅助函数 ---
 
     // 检查账户 ID 是否在全局（所有用户中）唯一 
@@ -48,6 +51,9 @@ private:
 
     // 触发全局利息结算（当日期增加或设置时调用）
     void triggerGlobalInterestSettlement();
+
+    bool isSharedWithUser(int accountId, const std::string& username) const;
+    Account* findSharedAccountForCurrentUser(int accountId) const;
 
 public:
     // 构造与析构
@@ -116,6 +122,12 @@ public:
     bool buyInvestment(int id, const std::string& productName, double amount);
     bool redeemInvestment(int id, const std::string& productName, double amount);
     bool queryInvestments(int id) const;
+
+    // --- 10. 共享账户功能 ---
+    bool shareAccount(int id, const std::string& username);
+    bool unshareAccount(int id, const std::string& username);
+    bool querySharedAccounts() const;
+    bool queryShareUsers(int id) const;
 };
 
 #endif // BANKSYSTEM_H

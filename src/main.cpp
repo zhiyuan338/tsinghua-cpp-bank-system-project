@@ -278,6 +278,32 @@ bool executeCommand(BankSystem* bank, const string& line, bool isReplay) {
             success = bank->queryInvestments(id);
         }
     }
+    // --- 共享账户命令 ---
+    else if (cmd == "SHARE_ACCOUNT" && Config::ENABLE_SHARED_ACCOUNT) {
+        int id; string username;
+        if (ss >> id >> username && noExtraToken(ss)) {
+            success = bank->shareAccount(id, username);
+            shouldLog = true;
+        }
+    }
+    else if (cmd == "UNSHARE_ACCOUNT" && Config::ENABLE_SHARED_ACCOUNT) {
+        int id; string username;
+        if (ss >> id >> username && noExtraToken(ss)) {
+            success = bank->unshareAccount(id, username);
+            shouldLog = true;
+        }
+    }
+    else if (cmd == "QUERY_SHARED" && Config::ENABLE_SHARED_ACCOUNT && noExtraToken(ss)) {
+        customOutput = true;
+        success = bank->querySharedAccounts();
+    }
+    else if (cmd == "QUERY_SHARE_USERS" && Config::ENABLE_SHARED_ACCOUNT) {
+        int id;
+        if (ss >> id && noExtraToken(ss)) {
+            customOutput = true;
+            success = bank->queryShareUsers(id);
+        }
+    }
     else {
         success = false;
     }

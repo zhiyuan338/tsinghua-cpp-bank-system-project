@@ -25,13 +25,13 @@ x86/
 # Mac/Linux
 .DS_Store
 
-result/
+
 bank-system-project/bank-sys.b22007c1/
 bank-system-project/*.slnx
 bank-system-project/*.filters
-test/*.in
-expected/[0-9].out
-expected/10.out
+test/
+expected/
+result/
 
 comp.txt
 f7.txt
