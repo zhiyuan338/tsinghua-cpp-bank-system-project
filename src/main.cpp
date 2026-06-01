@@ -193,9 +193,9 @@ bool executeCommand(BankSystem* bank, const string& line, bool isReplay) {
         }
     }
     else if (cmd == "FD_WITHDRAW" && Config::ENABLE_FIXED_DEPOSIT) {
-        int id; int fdId;
-        if (ss >> id >> fdId && noExtraToken(ss)) {
-            success = bank->withdrawFixedDeposit(id, fdId);
+        int id; int fdId; double amount;
+        if (ss >> id >> fdId >> amount && noExtraToken(ss)) {
+            success = bank->withdrawFixedDeposit(id, fdId, amount);
             shouldLog = true;
         }
     }

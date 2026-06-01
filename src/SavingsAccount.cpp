@@ -91,26 +91,37 @@ bool SavingsAccount::createFixedDeposit(double amount, int termDays, const Date&
     return true;
 }
 
-bool SavingsAccount::withdrawFixedDeposit(int fdId, const Date& currentDate) {
+bool SavingsAccount::withdrawFixedDeposit(int fdId, double amount, const Date& currentDate) {
+    if (amount <= 0) return false;
+
     for (size_t i = 0; i < fixedDeposits.size(); ++i) {
         if (fixedDeposits[i].fdId == fdId && fixedDeposits[i].isActive) {
             FixedDeposit& fd = fixedDeposits[i];
+            if (amount > fd.principal + Constants::EPS) return false;
+
             double interest = 0.0;
-            double principal = fd.principal;
+            double principal = amount;
+            if (fd.principal - amount <= Constants::EPS) {
+                principal = fd.principal;
+            }
 
             // 判断是否到期：!(currentDate < maturityDate) 等价于 currentDate >= maturityDate
             if (!(currentDate < fd.maturityDate)) {
-                // 到期支取：按定期利率 × 存期 / 365 计算利息
+                // 到期支取：按定期利率 × 存期 / 365 计算本次支取金额的利息
                 interest = principal * fd.annualRate * fd.termDays / static_cast<double>(Constants::DAYS_PER_YEAR);
             }
             else {
-                // 提前支取：按活期利率 × 已存天数 / 365 计算利息
+                // 提前支取：按活期利率 × 已存天数 / 365 计算本次支取金额的利息
                 int daysHeld = fd.startDate.getDistance(currentDate);
                 interest = principal * Constants::SAVINGS_ANNUAL_RATE * daysHeld / static_cast<double>(Constants::DAYS_PER_YEAR);
             }
 
             balance += principal + interest;
-            fd.isActive = false;
+            fd.principal -= principal;
+            if (fd.principal <= Constants::EPS) {
+                fd.principal = 0.0;
+                fd.isActive = false;
+            }
             return true;
         }
     }

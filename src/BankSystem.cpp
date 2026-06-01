@@ -164,6 +164,9 @@ bool BankSystem::deposit(int id, double amount) {
 bool BankSystem::withdraw(int id, double amount) {
     if (amount < 0) return false; 
     Account* acc = currentUser->getAccount(id);
+    if (acc == nullptr) {
+        acc = findSharedAccountForCurrentUser(id);
+    }
     if (acc == nullptr) return false;
     return acc->withdraw(amount);
 }
@@ -171,6 +174,9 @@ bool BankSystem::withdraw(int id, double amount) {
 bool BankSystem::transfer(int sourceId, int targetId, double amount) {
     if (amount < 0 || sourceId == targetId) return false; 
     Account* srcAcc = currentUser->getAccount(sourceId);
+    if (srcAcc == nullptr) {
+        srcAcc = findSharedAccountForCurrentUser(sourceId);
+    }
     Account* tgtAcc = findAccountGlobally(targetId);
     if (srcAcc == nullptr || tgtAcc == nullptr) return false;
     if (srcAcc->withdraw(amount)) {
@@ -311,12 +317,12 @@ bool BankSystem::createFixedDeposit(int id, double amount, int termDays) {
     return savingsAcc->createFixedDeposit(amount, termDays, currentDate);
 }
 
-bool BankSystem::withdrawFixedDeposit(int id, int fdId) {
+bool BankSystem::withdrawFixedDeposit(int id, int fdId, double amount) {
     Account* acc = currentUser->getAccount(id);
     if (acc == nullptr) return false;
     SavingsAccount* savingsAcc = dynamic_cast<SavingsAccount*>(acc);
     if (savingsAcc == nullptr) return false;
-    return savingsAcc->withdrawFixedDeposit(fdId, currentDate);
+    return savingsAcc->withdrawFixedDeposit(fdId, amount, currentDate);
 }
 
 bool BankSystem::queryFixedDeposits(int id) const {

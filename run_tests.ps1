@@ -137,6 +137,8 @@ else {
     $tests += @($allTests | Where-Object { $_.Name -like "shared_disabled_*.txt" })
 }
 
+$tests += @($allTests | Where-Object { $_.Name -like "fd_partial_*.txt" })
+
 $tests = @($tests | Sort-Object Name -Unique)
 
 if ($tests.Count -eq 0) {

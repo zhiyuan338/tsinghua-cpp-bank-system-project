@@ -95,7 +95,7 @@ public:
 
     // --- 6. 定期存款功能 ---
     bool createFixedDeposit(int id, double amount, int termDays);
-    bool withdrawFixedDeposit(int id, int fdId);
+    bool withdrawFixedDeposit(int id, int fdId, double amount);
     bool queryFixedDeposits(int id) const;
 
     // --- 7. 信用账户功能 ---

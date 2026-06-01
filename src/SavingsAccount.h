@@ -60,8 +60,8 @@ public:
     // 创建定期存款（从活期余额中划转）
     bool createFixedDeposit(double amount, int termDays, const Date& currentDate);
 
-    // 支取定期存款（到期或提前）
-    bool withdrawFixedDeposit(int fdId, const Date& currentDate);
+    // 按指定金额支取定期存款（到期或提前）
+    bool withdrawFixedDeposit(int fdId, double amount, const Date& currentDate);
 
     // 查询所有有效定期存款
     bool queryFixedDeposits() const;
