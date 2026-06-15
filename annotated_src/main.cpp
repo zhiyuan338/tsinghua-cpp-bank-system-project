@@ -228,7 +228,7 @@ bool executeCommand(BankSystem* bank, const string& line, bool isReplay) {
         }
     }
     else if (cmd == "UNLOCK_USER" && Config::ENABLE_SECURITY) {
-        // UNLOCK_USER：管理员解锁用户，也属于状态变化，所以成功后写日志。
+        // UNLOCK_USER：管理员解锁用户，也属于状powershell -ExecutionPolicy Bypass -File .\demo_test.ps1powershell -ExecutionPolicy Bypass -File .\demo_test.ps1态变化，所以成功后写日志。
         // 权限检查不在 main 中做，而是在 BankSystem::unlockUser 中做。
         string username;
         if (ss >> username && noExtraToken(ss)) {

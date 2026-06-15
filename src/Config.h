@@ -13,13 +13,13 @@ namespace Config {
     const bool ENABLE_REAL_CREDIT = true;
 
     // 安全校验 (v1.4, 当前阶段已启用)
-    const bool ENABLE_SECURITY = false;
+    const bool ENABLE_SECURITY = true;
 
     // 投资理财 (v1.5, 默认关闭以保持基础评测兼容)
-    const bool ENABLE_INVESTMENT = false;
+    const bool ENABLE_INVESTMENT = true;
 
     // 共享账户 (v1.6, 默认关闭以保持基础评测兼容)
-    const bool ENABLE_SHARED_ACCOUNT = false;
+    const bool ENABLE_SHARED_ACCOUNT = true;
 
     // 调试输出
     const bool ENABLE_DEBUG = false;

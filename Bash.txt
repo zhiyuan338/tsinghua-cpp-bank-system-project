@@ -1,0 +1,1 @@
+powershell -ExecutionPolicy Bypass -File .\demo_test.ps1
