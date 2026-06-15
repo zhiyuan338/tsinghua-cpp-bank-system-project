@@ -1,15 +1,24 @@
 # ==========================================
 #  run_tests.ps1
 #  Bank System - automatic test runner
-#  Usage: powershell -ExecutionPolicy Bypass -File .\run_tests.ps1
+#  Usage (run from project root):
+#      powershell -ExecutionPolicy Bypass -File .\scripts\run_tests.ps1
 #  Compatible: Windows PowerShell 5.1
 # ==========================================
 
 $ErrorActionPreference = "Continue"
+# 脚本位于 scripts/ 下，项目根目录是其上一级
 $ScriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
-Set-Location -LiteralPath $ScriptDir
+$RootDir   = Split-Path -Parent $ScriptDir
+Set-Location -LiteralPath $RootDir
 
-$ExePath   = "C:\KamisatoRingo\Designs\bank-system-project\bank-system-project\x64\Debug\bank-system-project.exe"
+# 默认可执行文件路径：相对项目根目录（保持与 VS 输出布局一致）
+# 如需指定其他路径，可设置环境变量 BANK_EXE
+if ($env:BANK_EXE) {
+    $ExePath = $env:BANK_EXE
+} else {
+    $ExePath = Join-Path $RootDir "bank-system-project\x64\Debug\bank-system-project.exe"
+}
 $TestDir   = ".\test"
 $ResultDir = ".\result"
 $ExpectDir = ".\expected"

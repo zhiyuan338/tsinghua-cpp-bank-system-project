@@ -1,0 +1,12 @@
+1
+1
+1
+1
+1
+1
+1
+1 SWITCH admin
+2 CREATE_USER user4
+3 SWITCH default
+4 OPEN 7401 S save 1000
+5 SHARE_ACCOUNT 7401 user4

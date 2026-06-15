@@ -1,0 +1,7 @@
+SWITCH admin
+CREATE_USER user4
+SWITCH default
+OPEN 7401 S save 1000
+SHARE_ACCOUNT 7401 user4
+SAVE shared_save.txt
+LOG

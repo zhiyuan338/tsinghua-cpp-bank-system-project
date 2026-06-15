@@ -1,0 +1,9 @@
+1
+1
+1
+1
+1 C CreditCard -300.00 1000.00
+1
+1 C CreditCard 500.00 1000.00
+1 OPEN 1 C CreditCard 1000.00
+2 DEPOSIT 1 500.00

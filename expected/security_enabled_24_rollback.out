@@ -1,0 +1,13 @@
+1
+1
+1
+USER admin 0
+USER default 0
+USER rolluser 0
+1 SWITCH admin
+2 CREATE_USER rolluser
+1
+0
+1
+USER admin 0
+USER default 0

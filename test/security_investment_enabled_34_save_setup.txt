@@ -1,0 +1,9 @@
+LOGIN admin 123456
+SWITCH admin
+CREATE_PRODUCT fundD 0.073 10
+SWITCH default
+OPEN 5301 S save 10000
+BUY_INVESTMENT 5301 fundD 1000
+ADD_DAY 10
+SAVE investment_save.txt
+LOG

@@ -1,0 +1,21 @@
+0
+0
+0
+0
+0
+1
+1
+1 SWITCH admin
+2 CREATE_USER usersec
+USER admin 0
+USER default 0
+USER usersec 0
+1
+1
+1
+USER admin 0
+USER default 0
+USER usersec 0
+1
+USER admin 0
+USER default 0

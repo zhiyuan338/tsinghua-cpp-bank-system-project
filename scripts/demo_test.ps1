@@ -6,11 +6,13 @@ $Utf8NoBom = New-Object System.Text.UTF8Encoding -ArgumentList $false
 [Console]::OutputEncoding = $Utf8NoBom
 $OutputEncoding = $Utf8NoBom
 
+# 脚本位于 scripts/ 下，项目根目录是其上一级
+$ScriptRootDir = Split-Path -Parent $PSScriptRoot
 $DefaultExeRelative = "bank-system-project\x64\Debug\bank-system-project.exe"
 $DisplayExePath = $ExePath
 
 if ([string]::IsNullOrWhiteSpace($ExePath)) {
-    $ExePath = Join-Path -Path $PSScriptRoot -ChildPath $DefaultExeRelative
+    $ExePath = Join-Path -Path $ScriptRootDir -ChildPath $DefaultExeRelative
     $DisplayExePath = $DefaultExeRelative
 }
 
@@ -284,7 +286,7 @@ function Test-CommandSupported {
     return $supported
 }
 
-Push-Location -LiteralPath $PSScriptRoot
+Push-Location -LiteralPath $ScriptRootDir
 
 $SaveFile = "demo_save_basic.txt"
 $MissingFile = "demo_missing_file.txt"
